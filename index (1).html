@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PaperVault — Digital Question Paper Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0e0c09;
+      --paper: #f5f0e8;
+      --cream: #ede7d5;
+      --amber: #c8922a;
+      --amber-light: #e8b84b;
+      --rust: #9b3a1a;
+      --sage: #4a6741;
+      --slate: #3d4a5c;
+      --muted: #8a7f6e;
+      --border: #c8bfac;
+      --card-bg: #faf7f0;
+      --shadow: rgba(14,12,9,0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Instrument Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 2px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      height: 64px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .logo-mark {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--amber-light);
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .logo-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .header-search {
+      flex: 1;
+      max-width: 520px;
+      position: relative;
+    }
+
+    .header-search input {
+      width: 100%;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: var(--paper);
+      padding: 0.55rem 1rem 0.55rem 2.6rem;
+      border-radius: 4px;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .header-search input::placeholder { color: #6e6455; }
+    .header-search input:focus {
+      border-color: var(--amber);
+      background: rgba(255,255,255,0.1);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .stat-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .stat-pill span { color: var(--amber-light); font-weight: 500; }
+
+    .view-toggle {
+      display: flex;
+      gap: 0.25rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 4px;
+      padding: 3px;
+    }
+
+    .view-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 4px 7px;
+      border-radius: 3px;
+      transition: background 0.15s, color 0.15s;
+      display: flex; align-items: center;
+    }
+    .view-btn.active { background: var(--amber); color: var(--ink); }
+    .view-btn:hover:not(.active) { background: rgba(255,255,255,0.08); color: var(--paper); }
+
+    /* ── HERO BANNER ── */
+    .hero {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 3.5rem 2rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: 'VAULT';
+      position: absolute;
+      right: -1rem;
+      bottom: -1.5rem;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(6rem, 15vw, 14rem);
+      font-weight: 900;
+      color: rgba(255,255,255,0.03);
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .hero-inner { max-width: 1400px; margin: 0 auto; }
+
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero-title em { font-style: italic; color: var(--amber-light); }
+
+    .hero-desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 2.5rem;
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .hero-stat-val {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--amber-light);
+      line-height: 1;
+    }
+
+    .hero-stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      background: var(--cream);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 2rem;
+      position: sticky;
+      top: 64px;
+      z-index: 90;
+    }
+
+    .filter-bar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .chip {
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      border: 1.5px solid var(--border);
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .chip:hover { border-color: var(--amber); color: var(--ink); }
+    .chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+    .filter-selects {
+      display: flex;
+      gap: 0.5rem;
+      margin-left: auto;
+    }
+
+    .filter-select {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.3rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a7f6e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      padding-right: 1.8rem;
+      transition: border-color 0.18s;
+    }
+
+    .filter-select:focus { border-color: var(--amber); }
+
+    .result-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* ── GRID VIEW ── */
+    .papers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ── LIST VIEW ── */
+    .papers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    /* ── PAPER CARD (GRID) ── */
+    .paper-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 1.4rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    .paper-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--amber);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+    }
+
+    .paper-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px var(--shadow);
+      border-color: var(--amber);
+    }
+
+    .paper-card:hover::before { transform: scaleX(1); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.9rem;
+    }
+
+    .subject-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+    }
+
+    .badge-cs { background: #ddeeff; color: #1a4a7a; }
+    .badge-math { background: #fdeedd; color: #7a3a0a; }
+    .badge-physics { background: #ddf0dd; color: #1a5a1a; }
+    .badge-chem { background: #fde8ee; color: #7a1a3a; }
+    .badge-ec { background: #e8e0ff; color: #3a1a7a; }
+    .badge-me { background: #fff0d0; color: #5a3a0a; }
+    .badge-civil { background: #e0f0f0; color: #0a3a3a; }
+    .badge-bio { background: #eefde8; color: #1a5a0a; }
+
+    .year-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 0.6rem;
+      color: var(--ink);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .meta-item {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .meta-item svg { opacity: 0.6; }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .difficulty-dot {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--border);
+    }
+
+    .dot.filled-easy { background: var(--sage); }
+    .dot.filled-medium { background: var(--amber); }
+    .dot.filled-hard { background: var(--rust); }
+
+    .difficulty-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--muted);
+      margin-left: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .download-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--amber-light);
+      border: none;
+      padding: 0.4rem 0.85rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      text-decoration: none;
+    }
+
+    .download-btn:hover { background: var(--amber); transform: scale(1.03); }
+    .download-btn:active { transform: scale(0.97); }
+
+    /* ── PAPER ROW (LIST) ── */
+    .paper-row {
+      display: grid;
+      grid-template-columns: 2.5fr 1fr 1fr 1fr 0.8fr 0.8fr auto;
+      align-items: center;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+      gap: 1rem;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .paper-row:last-child { border-bottom: none; }
+    .paper-row:hover { background: var(--cream); }
+
+    .list-header {
+      display: grid;
+      grid-template-columns: 2.5fr 1fr 1fr 1fr 0.8fr 0.8fr auto;
+      align-items: center;
+      padding: 0.55rem 1.25rem;
+      background: var(--ink);
+      color: var(--paper);
+      gap: 1rem;
+    }
+
+    .list-header-cell {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      user-select: none;
+    }
+
+    .list-header-cell:hover { color: var(--amber-light); }
+
+    .row-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .row-cell {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 5rem 2rem;
+      animation: fadeUp 0.4s ease;
+    }
+
+    .empty-icon {
+      font-family: 'Playfair Display', serif;
+      font-size: 4rem;
+      color: var(--border);
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .empty-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-desc { color: var(--muted); font-size: 0.875rem; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(14,12,9,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--card-bg);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      transform: translateY(20px) scale(0.97);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      padding: 1.5rem 1.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--card-bg);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0.25rem;
+      border-radius: 3px;
+      transition: color 0.15s, background 0.15s;
+      display: flex;
+    }
+
+    .modal-close:hover { color: var(--ink); background: var(--border); }
+
+    .modal-body { padding: 1.5rem 1.75rem; }
+
+    .modal-subject {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+    }
+
+    .modal-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .meta-field label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .meta-field span {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      padding: 0.2rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--muted);
+    }
+
+    .modal-desc {
+      font-size: 0.875rem;
+      line-height: 1.7;
+      color: #4a4035;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: var(--cream);
+      border-left: 3px solid var(--amber);
+      border-radius: 0 4px 4px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-primary {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      padding: 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: #1e1c17; }
+
+    .btn-secondary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-family: 'Instrument Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: none;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .btn-secondary:hover { border-color: var(--ink); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--ink);
+      color: var(--paper);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: 100px;
+      border: 1px solid rgba(200,146,42,0.3);
+      z-index: 600;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--cream); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .paper-row, .list-header {
+        grid-template-columns: 1fr auto;
+      }
+      .paper-row > *:not(:first-child):not(:last-child),
+      .list-header > *:not(:first-child):not(:last-child) { display: none; }
+      .hero-stats { gap: 1.5rem; }
+      .filter-selects { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .hero { padding: 2rem 1rem 1.5rem; }
+      .main { padding: 1rem; }
+      .filter-bar { padding: 0.6rem 1rem; }
+      .header-inner { padding: 0 1rem; }
+      .hero-stats { flex-wrap: wrap; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo">
+      <span class="logo-mark">PaperVault</span>
+      <span class="logo-sub">v1.0</span>
+    </a>
+
+    <div class="header-search">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search papers, subjects, units…" autocomplete="off"/>
+    </div>
+
+    <div class="header-right">
+      <span class="stat-pill">Showing <span id="countDisplay">0</span> papers</span>
+      <div class="view-toggle">
+        <button class="view-btn active" id="gridBtn" title="Grid view">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+        </button>
+        <button class="view-btn" id="listBtn" title="List view">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <p class="hero-eyebrow">// Digital Archive · Session 2026</p>
+    <h1 class="hero-title">Every paper.<br><em>Perfectly archived.</em></h1>
+    <p class="hero-desc">Browse, filter, and download past question papers from all departments. Fully client-side, always fast.</p>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-val" id="totalPapers">48</div>
+        <div class="hero-stat-label">Question Papers</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">8</div>
+        <div class="hero-stat-label">Departments</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">5</div>
+        <div class="hero-stat-label">Years Covered</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">3</div>
+        <div class="hero-stat-label">Exam Types</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-bar-inner">
+    <span class="filter-label">Filter</span>
+    <div class="filter-chips" id="filterChips">
+      <div class="chip active" data-filter="all">All</div>
+      <div class="chip" data-filter="cs">Computer Science</div>
+      <div class="chip" data-filter="math">Mathematics</div>
+      <div class="chip" data-filter="physics">Physics</div>
+      <div class="chip" data-filter="chem">Chemistry</div>
+      <div class="chip" data-filter="ec">Electronics</div>
+      <div class="chip" data-filter="me">Mechanical</div>
+      <div class="chip" data-filter="civil">Civil</div>
+      <div class="chip" data-filter="bio">Biotechnology</div>
+    </div>
+    <div class="filter-selects">
+      <select class="filter-select" id="yearFilter">
+        <option value="all">All Years</option>
+        <option value="2024">2024</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+        <option value="2021">2021</option>
+        <option value="2020">2020</option>
+      </select>
+      <select class="filter-select" id="examFilter">
+        <option value="all">All Exams</option>
+        <option value="Mid Semester">Mid Semester</option>
+        <option value="End Semester">End Semester</option>
+        <option value="Supplementary">Supplementary</option>
+      </select>
+      <select class="filter-select" id="sortFilter">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="az">A → Z</option>
+        <option value="za">Z → A</option>
+      </select>
+    </div>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  <div id="papersContainer" class="papers-grid"></div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const PAPERS = [
+  { id:1,  subject:'cs', title:'Data Structures & Algorithms', code:'CS301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:12, marks:100, duration:'3 hrs', unit:'All Units', tags:['arrays','trees','graphs','dp'], desc:'Comprehensive end semester examination covering all major data structures and algorithmic paradigms including dynamic programming, graph traversal, and advanced tree structures.' },
+  { id:2,  subject:'cs', title:'Operating Systems', code:'CS302', year:2024, sem:5, exam:'Mid Semester', difficulty:'medium', pages:8, marks:50, duration:'2 hrs', unit:'Units 1-3', tags:['process','memory','scheduling'], desc:'Mid semester paper covering process management, memory allocation strategies, and CPU scheduling algorithms.' },
+  { id:3,  subject:'cs', title:'Database Management Systems', code:'CS303', year:2023, sem:5, exam:'End Semester', difficulty:'medium', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['SQL','normalization','transactions','ER'], desc:'End semester examination on relational databases, SQL queries, normalization up to BCNF, and transaction management concepts.' },
+  { id:4,  subject:'cs', title:'Computer Networks', code:'CS401', year:2023, sem:7, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['TCP/IP','routing','protocols','OSI'], desc:'Advanced networking paper focusing on protocol design, routing algorithms, TCP/IP stack, and network security fundamentals.' },
+  { id:5,  subject:'cs', title:'Machine Learning', code:'CS501', year:2024, sem:7, exam:'End Semester', difficulty:'hard', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['regression','neural nets','clustering','SVM'], desc:'Modern machine learning techniques including supervised learning, neural networks, unsupervised methods, and model evaluation.' },
+  { id:6,  subject:'cs', title:'Software Engineering', code:'CS304', year:2022, sem:5, exam:'Mid Semester', difficulty:'easy', pages:6, marks:50, duration:'2 hrs', unit:'Units 1-2', tags:['SDLC','Agile','UML','testing'], desc:'Software development lifecycle, agile methodologies, UML diagrams, and software testing strategies.' },
+  { id:7,  subject:'math', title:'Engineering Mathematics III', code:'MA301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['Fourier','Laplace','PDE','complex'], desc:'Advanced engineering mathematics covering Fourier series, Laplace transforms, partial differential equations, and complex analysis.' },
+  { id:8,  subject:'math', title:'Probability & Statistics', code:'MA401', year:2023, sem:6, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['probability','distributions','hypothesis','regression'], desc:'Statistical inference, probability distributions, hypothesis testing, and linear regression analysis.' },
+  { id:9,  subject:'math', title:'Discrete Mathematics', code:'MA201', year:2024, sem:3, exam:'Mid Semester', difficulty:'medium', pages:7, marks:50, duration:'2 hrs', unit:'Units 1-3', tags:['logic','sets','graphs','combinatorics'], desc:'Mathematical logic, set theory, graph theory, and combinatorial mathematics for computer science applications.' },
+  { id:10, subject:'math', title:'Linear Algebra', code:'MA101', year:2022, sem:1, exam:'End Semester', difficulty:'easy', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['matrices','eigenvalues','vector spaces'], desc:'Matrices, determinants, eigenvalues, eigenvectors, and vector spaces with engineering applications.' },
+  { id:11, subject:'physics', title:'Engineering Physics I', code:'PH101', year:2024, sem:1, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['optics','waves','quantum','thermodynamics'], desc:'Classical and modern physics including wave optics, quantum mechanics fundamentals, and thermodynamics.' },
+  { id:12, subject:'physics', title:'Engineering Physics II', code:'PH201', year:2023, sem:3, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['electromagnetism','solid state','lasers','fiber optics'], desc:'Electromagnetism, solid state physics, laser physics, and fiber optic communication principles.' },
+  { id:13, subject:'physics', title:'Engineering Physics I', code:'PH101', year:2022, sem:1, exam:'Mid Semester', difficulty:'easy', pages:6, marks:50, duration:'2 hrs', unit:'Units 1-2', tags:['optics','interference','diffraction'], desc:'Wave optics, interference, diffraction, and polarization phenomena with experimental applications.' },
+  { id:14, subject:'chem', title:'Engineering Chemistry', code:'CH101', year:2024, sem:1, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['polymers','corrosion','water treatment','fuels'], desc:'Applied chemistry covering polymer science, corrosion prevention, water purification, and fuel chemistry.' },
+  { id:15, subject:'chem', title:'Environmental Chemistry', code:'CH301', year:2023, sem:5, exam:'End Semester', difficulty:'easy', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['pollution','green chemistry','sustainability'], desc:'Environmental impact assessment, green chemistry principles, pollution control, and sustainable chemical processes.' },
+  { id:16, subject:'ec', title:'Signals & Systems', code:'EC301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['Fourier','Z-transform','LTI','sampling'], desc:'Continuous and discrete-time signals, LTI systems, Fourier and Z-transform analysis, and sampling theorem.' },
+  { id:17, subject:'ec', title:'Digital Electronics', code:'EC201', year:2023, sem:3, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['logic gates','flip-flops','counters','memory'], desc:'Combinational and sequential logic design, flip-flops, counters, registers, and memory devices.' },
+  { id:18, subject:'ec', title:'Analog Electronics', code:'EC202', year:2024, sem:3, exam:'Mid Semester', difficulty:'medium', pages:7, marks:50, duration:'2 hrs', unit:'Units 1-3', tags:['BJT','FET','amplifiers','feedback'], desc:'Transistor characteristics, amplifier design, feedback systems, and operational amplifier applications.' },
+  { id:19, subject:'ec', title:'VLSI Design', code:'EC501', year:2022, sem:7, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['CMOS','layout','timing','power'], desc:'CMOS circuit design, layout techniques, timing analysis, and low-power design methodologies for VLSI systems.' },
+  { id:20, subject:'ec', title:'Communication Systems', code:'EC401', year:2023, sem:6, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['AM','FM','digital comm','noise'], desc:'Analog and digital modulation techniques, noise analysis, and modern digital communication systems.' },
+  { id:21, subject:'me', title:'Thermodynamics', code:'ME301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['laws','cycles','entropy','heat transfer'], desc:'Laws of thermodynamics, thermodynamic cycles, entropy analysis, and heat transfer modes with engineering applications.' },
+  { id:22, subject:'me', title:'Fluid Mechanics', code:'ME302', year:2023, sem:5, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['Bernoulli','viscosity','turbulence','pipe flow'], desc:'Fluid statics, Bernoulli equation, viscous flow, turbulence, and pipe flow with practical engineering problems.' },
+  { id:23, subject:'me', title:'Manufacturing Processes', code:'ME401', year:2024, sem:6, exam:'Mid Semester', difficulty:'easy', pages:7, marks:50, duration:'2 hrs', unit:'Units 1-3', tags:['casting','welding','machining','forming'], desc:'Fundamental manufacturing processes including casting, welding techniques, machining operations, and metal forming.' },
+  { id:24, subject:'me', title:'Machine Design', code:'ME402', year:2023, sem:6, exam:'End Semester', difficulty:'hard', pages:12, marks:100, duration:'3 hrs', unit:'All Units', tags:['stress','fatigue','gears','shafts'], desc:'Design of machine elements including stress analysis, fatigue failure, gear design, shaft design, and bearings.' },
+  { id:25, subject:'civil', title:'Structural Analysis', code:'CV301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['trusses','beams','frames','deflection'], desc:'Analysis of statically determinate and indeterminate structures, beam deflection, and frame analysis methods.' },
+  { id:26, subject:'civil', title:'Soil Mechanics', code:'CV302', year:2023, sem:5, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['classification','permeability','shear strength','consolidation'], desc:'Soil classification, permeability, shear strength parameters, and consolidation theory for geotechnical applications.' },
+  { id:27, subject:'civil', title:'Concrete Technology', code:'CV401', year:2024, sem:6, exam:'Mid Semester', difficulty:'easy', pages:6, marks:50, duration:'2 hrs', unit:'Units 1-2', tags:['mix design','properties','admixtures','testing'], desc:'Concrete mix design, fresh and hardened concrete properties, admixtures, and quality testing procedures.' },
+  { id:28, subject:'civil', title:'Transportation Engineering', code:'CV403', year:2022, sem:6, exam:'End Semester', difficulty:'medium', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['highway design','traffic','pavement','bridges'], desc:'Highway geometric design, traffic flow theory, pavement design, and bridge engineering fundamentals.' },
+  { id:29, subject:'bio', title:'Molecular Biology', code:'BT301', year:2024, sem:5, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['DNA','replication','transcription','translation'], desc:'Molecular mechanisms of DNA replication, transcription, translation, and gene regulation in prokaryotes and eukaryotes.' },
+  { id:30, subject:'bio', title:'Microbiology', code:'BT201', year:2023, sem:3, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['bacteria','fungi','viruses','culture'], desc:'Microbial diversity, culture techniques, bacterial physiology, and applications in biotechnology and medicine.' },
+  { id:31, subject:'cs', title:'Artificial Intelligence', code:'CS502', year:2023, sem:7, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['search','knowledge','planning','NLP'], desc:'AI search strategies, knowledge representation, automated planning, and natural language processing techniques.' },
+  { id:32, subject:'cs', title:'Compiler Design', code:'CS403', year:2022, sem:6, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['lexical','parsing','IR','code gen'], desc:'Lexical analysis, syntax-directed translation, intermediate code generation, and code optimization techniques.' },
+  { id:33, subject:'math', title:'Numerical Methods', code:'MA302', year:2023, sem:5, exam:'End Semester', difficulty:'medium', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['interpolation','integration','ODE','errors'], desc:'Numerical interpolation, integration, solution of ODEs, and error analysis for computational engineering problems.' },
+  { id:34, subject:'ec', title:'Microprocessors & Microcontrollers', code:'EC302', year:2023, sem:5, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['8085','ARM','assembly','interfacing'], desc:'Microprocessor architecture, assembly language programming, and peripheral interfacing with practical applications.' },
+  { id:35, subject:'me', title:'Engineering Mechanics', code:'ME101', year:2024, sem:1, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['statics','dynamics','kinematics','friction'], desc:'Statics, dynamics, kinematics of particles and rigid bodies, and friction with engineering problem-solving.' },
+  { id:36, subject:'civil', title:'Surveying', code:'CV201', year:2024, sem:3, exam:'End Semester', difficulty:'easy', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['leveling','theodolite','contours','GPS'], desc:'Chain surveying, leveling, theodolite operation, contouring, and modern GPS-based surveying methods.' },
+  { id:37, subject:'bio', title:'Biochemistry', code:'BT101', year:2022, sem:1, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['proteins','enzymes','metabolism','lipids'], desc:'Biomolecular structure and function, enzyme kinetics, metabolic pathways, and lipid biochemistry.' },
+  { id:38, subject:'cs', title:'Web Technologies', code:'CS405', year:2024, sem:6, exam:'Mid Semester', difficulty:'easy', pages:7, marks:50, duration:'2 hrs', unit:'Units 1-3', tags:['HTML','CSS','JavaScript','REST'], desc:'Modern web development including HTML5, CSS3, JavaScript frameworks, and RESTful API design principles.' },
+  { id:39, subject:'cs', title:'Cloud Computing', code:'CS503', year:2024, sem:7, exam:'Supplementary', difficulty:'medium', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['AWS','virtualization','containers','serverless'], desc:'Cloud service models, virtualization, containerization, serverless computing, and cloud security.' },
+  { id:40, subject:'me', title:'Heat & Mass Transfer', code:'ME303', year:2022, sem:5, exam:'End Semester', difficulty:'hard', pages:11, marks:100, duration:'3 hrs', unit:'All Units', tags:['conduction','convection','radiation','diffusion'], desc:'Heat conduction, forced and natural convection, radiation heat transfer, and mass diffusion with engineering design.' },
+  { id:41, subject:'ec', title:'Power Electronics', code:'EC402', year:2022, sem:6, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['converters','inverters','rectifiers','drives'], desc:'Power semiconductor devices, AC-DC rectifiers, DC-DC converters, inverters, and electric motor drive systems.' },
+  { id:42, subject:'civil', title:'Environmental Engineering', code:'CV402', year:2023, sem:6, exam:'End Semester', difficulty:'easy', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['water treatment','waste','pollution','EIA'], desc:'Water and wastewater treatment, solid waste management, air pollution control, and environmental impact assessment.' },
+  { id:43, subject:'bio', title:'Genetic Engineering', code:'BT401', year:2024, sem:6, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['recombinant DNA','cloning','CRISPR','GMO'], desc:'Recombinant DNA technology, gene cloning vectors, CRISPR-Cas9 genome editing, and transgenic organism development.' },
+  { id:44, subject:'cs', title:'Cybersecurity', code:'CS504', year:2020, sem:7, exam:'End Semester', difficulty:'hard', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['cryptography','network security','ethical hacking'], desc:'Cryptographic algorithms, network security protocols, penetration testing methodologies, and security policy design.' },
+  { id:45, subject:'math', title:'Graph Theory', code:'MA501', year:2021, sem:7, exam:'End Semester', difficulty:'medium', pages:8, marks:100, duration:'3 hrs', unit:'All Units', tags:['trees','coloring','planarity','matching'], desc:'Graph properties, trees, planarity, graph coloring, matching theory, and applications to network optimization.' },
+  { id:46, subject:'ec', title:'Embedded Systems', code:'EC503', year:2020, sem:7, exam:'End Semester', difficulty:'medium', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['RTOS','IoT','sensors','peripherals'], desc:'Real-time operating systems, IoT architectures, sensor interfacing, and embedded system design methodologies.' },
+  { id:47, subject:'me', title:'Robotics', code:'ME501', year:2021, sem:7, exam:'End Semester', difficulty:'hard', pages:10, marks:100, duration:'3 hrs', unit:'All Units', tags:['kinematics','actuators','path planning','control'], desc:'Robot kinematics, actuator design, path planning algorithms, and control strategies for industrial robotics.' },
+  { id:48, subject:'bio', title:'Bioinformatics', code:'BT501', year:2021, sem:7, exam:'End Semester', difficulty:'hard', pages:9, marks:100, duration:'3 hrs', unit:'All Units', tags:['sequence alignment','databases','proteomics','phylogenetics'], desc:'Sequence alignment algorithms, biological databases, proteomics tools, and phylogenetic analysis methods.' },
+];
+
+const BADGE_CLASSES = { cs:'badge-cs', math:'badge-math', physics:'badge-physics', chem:'badge-chem', ec:'badge-ec', me:'badge-me', civil:'badge-civil', bio:'badge-bio' };
+const SUBJECT_LABELS = { cs:'Computer Science', math:'Mathematics', physics:'Physics', chem:'Chemistry', ec:'Electronics', me:'Mechanical', civil:'Civil', bio:'Biotechnology' };
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let state = {
+  view: 'grid',
+  filterSubject: 'all',
+  filterYear: 'all',
+  filterExam: 'all',
+  sort: 'newest',
+  query: '',
+};
+
+// ─── ELEMENTS ───────────────────────────────────────────────────────────────
+const container = document.getElementById('papersContainer');
+const searchInput = document.getElementById('searchInput');
+const countDisplay = document.getElementById('countDisplay');
+const resultCount = document.getElementById('resultCount');
+const gridBtn = document.getElementById('gridBtn');
+const listBtn = document.getElementById('listBtn');
+const overlay = document.getElementById('modalOverlay');
+const toast = document.getElementById('toast');
+
+// ─── FILTER & SORT ──────────────────────────────────────────────────────────
+function getFiltered() {
+  let papers = [...PAPERS];
+
+  if (state.filterSubject !== 'all') papers = papers.filter(p => p.subject === state.filterSubject);
+  if (state.filterYear !== 'all') papers = papers.filter(p => p.year === +state.filterYear);
+  if (state.filterExam !== 'all') papers = papers.filter(p => p.exam === state.filterExam);
+
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    papers = papers.filter(p =>
+      p.title.toLowerCase().includes(q) ||
+      p.code.toLowerCase().includes(q) ||
+      SUBJECT_LABELS[p.subject].toLowerCase().includes(q) ||
+      p.tags.some(t => t.includes(q)) ||
+      String(p.year).includes(q)
+    );
+  }
+
+  if (state.sort === 'newest') papers.sort((a,b) => b.year - a.year);
+  else if (state.sort === 'oldest') papers.sort((a,b) => a.year - b.year);
+  else if (state.sort === 'az') papers.sort((a,b) => a.title.localeCompare(b.title));
+  else if (state.sort === 'za') papers.sort((a,b) => b.title.localeCompare(a.title));
+
+  return papers;
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+function renderDots(difficulty) {
+  const map = { easy: [1,0,0], medium: [1,1,0], hard: [1,1,1] };
+  const fills = map[difficulty] || [0,0,0];
+  const cls = `filled-${difficulty}`;
+  return fills.map(f => `<span class="dot ${f ? cls : ''}"></span>`).join('');
+}
+
+function renderCard(p, i) {
+  const el = document.createElement('div');
+  el.className = 'paper-card';
+  el.style.animationDelay = `${Math.min(i * 0.04, 0.4)}s`;
+  el.innerHTML = `
+    <div class="card-header">
+      <span class="subject-badge ${BADGE_CLASSES[p.subject]}">${SUBJECT_LABELS[p.subject]}</span>
+      <span class="year-tag">${p.year}</span>
+    </div>
+    <div class="card-title">${p.title}</div>
+    <div class="card-meta">
+      <span class="meta-item">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        ${p.code}
+      </span>
+      <span class="meta-item">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        ${p.duration}
+      </span>
+      <span class="meta-item">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        ${p.exam}
+      </span>
+      <span class="meta-item">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Sem ${p.sem} · ${p.marks}M
+      </span>
+    </div>
+    <div class="card-footer">
+      <div class="difficulty-dot">
+        ${renderDots(p.difficulty)}
+        <span class="difficulty-label">${p.difficulty}</span>
+      </div>
+      <button class="download-btn" onclick="event.stopPropagation(); handleDownload(${p.id})">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        PDF
+      </button>
+    </div>
+  `;
+  el.addEventListener('click', () => openModal(p));
+  return el;
+}
+
+function renderRow(p, i) {
+  const el = document.createElement('div');
+  el.className = 'paper-row';
+  el.style.animationDelay = `${Math.min(i * 0.03, 0.3)}s`;
+  el.innerHTML = `
+    <div>
+      <div class="row-title">${p.title}</div>
+      <div style="display:flex;gap:0.5rem;margin-top:0.3rem;">
+        <span class="subject-badge ${BADGE_CLASSES[p.subject]}" style="font-size:0.58rem;padding:0.15rem 0.5rem;">${SUBJECT_LABELS[p.subject]}</span>
+      </div>
+    </div>
+    <div class="row-cell">${p.code}</div>
+    <div class="row-cell">${p.year}</div>
+    <div class="row-cell">${p.exam}</div>
+    <div class="row-cell">${p.marks}M · ${p.duration}</div>
+    <div class="row-cell">
+      <div class="difficulty-dot">
+        ${renderDots(p.difficulty)}
+        <span class="difficulty-label">${p.difficulty}</span>
+      </div>
+    </div>
+    <button class="download-btn" onclick="event.stopPropagation(); handleDownload(${p.id})">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      PDF
+    </button>
+  `;
+  el.addEventListener('click', () => openModal(p));
+  return el;
+}
+
+function render() {
+  const papers = getFiltered();
+  container.innerHTML = '';
+
+  countDisplay.textContent = papers.length;
+  resultCount.textContent = `${papers.length} of ${PAPERS.length} results`;
+
+  if (state.view === 'list') {
+    container.className = 'papers-list';
+    // Header row
+    const hdr = document.createElement('div');
+    hdr.className = 'list-header';
+    hdr.innerHTML = `
+      <div class="list-header-cell">Title</div>
+      <div class="list-header-cell">Code</div>
+      <div class="list-header-cell">Year</div>
+      <div class="list-header-cell">Exam</div>
+      <div class="list-header-cell">Marks</div>
+      <div class="list-header-cell">Difficulty</div>
+      <div></div>
+    `;
+    container.appendChild(hdr);
+    if (!papers.length) {
+      const empty = renderEmpty();
+      empty.style.borderTop = 'none';
+      container.appendChild(empty);
+    } else {
+      papers.forEach((p, i) => container.appendChild(renderRow(p, i)));
+    }
+  } else {
+    container.className = 'papers-grid';
+    if (!papers.length) {
+      container.appendChild(renderEmpty());
+    } else {
+      papers.forEach((p, i) => container.appendChild(renderCard(p, i)));
+    }
+  }
+}
+
+function renderEmpty() {
+  const el = document.createElement('div');
+  el.className = 'empty-state';
+  el.style.gridColumn = '1/-1';
+  el.innerHTML = `
+    <span class="empty-icon">∅</span>
+    <div class="empty-title">No papers found</div>
+    <div class="empty-desc">Try adjusting your filters or search query.</div>
+  `;
+  return el;
+}
+
+// ─── MODAL ──────────────────────────────────────────────────────────────────
+function openModal(p) {
+  const modal = document.getElementById('modalContent');
+  modal.innerHTML = `
+    <div class="modal-header">
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="modal-subject">${SUBJECT_LABELS[p.subject]} · ${p.code}</div>
+      <div class="modal-title">${p.title}</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta-grid">
+        <div class="meta-field"><label>Academic Year</label><span>${p.year}–${p.year+1}</span></div>
+        <div class="meta-field"><label>Semester</label><span>Semester ${p.sem}</span></div>
+        <div class="meta-field"><label>Exam Type</label><span>${p.exam}</span></div>
+        <div class="meta-field"><label>Duration</label><span>${p.duration}</span></div>
+        <div class="meta-field"><label>Total Marks</label><span>${p.marks} Marks</span></div>
+        <div class="meta-field"><label>Pages</label><span>${p.pages} Pages</span></div>
+        <div class="meta-field"><label>Syllabus Coverage</label><span>${p.unit}</span></div>
+        <div class="meta-field"><label>Difficulty</label><span style="text-transform:capitalize">${p.difficulty}</span></div>
+      </div>
+      <div class="modal-tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="modal-desc">${p.desc}</div>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="handleDownload(${p.id})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PDF
+        </button>
+        <button class="btn-secondary" onclick="handleSave(${p.id})">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Save
+        </button>
+      </div>
+    </div>
+  `;
+  overlay.classList.add('open');
+}
+
+function closeModal() { overlay.classList.remove('open'); }
+
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function handleDownload(id) {
+  const p = PAPERS.find(x => x.id === id);
+  showToast(`↓ Downloading ${p.code}_${p.year}_${p.exam.replace(/ /g,'_')}.pdf`);
+}
+
+function handleSave(id) {
+  const p = PAPERS.find(x => x.id === id);
+  showToast(`✓ ${p.title} saved to your list`);
+}
+
+// ─── EVENT LISTENERS ────────────────────────────────────────────────────────
+searchInput.addEventListener('input', (e) => {
+  state.query = e.target.value.trim();
+  render();
+});
+
+document.getElementById('filterChips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  state.filterSubject = chip.dataset.filter;
+  render();
+});
+
+document.getElementById('yearFilter').addEventListener('change', (e) => {
+  state.filterYear = e.target.value;
+  render();
+});
+
+document.getElementById('examFilter').addEventListener('change', (e) => {
+  state.filterExam = e.target.value;
+  render();
+});
+
+document.getElementById('sortFilter').addEventListener('change', (e) => {
+  state.sort = e.target.value;
+  render();
+});
+
+gridBtn.addEventListener('click', () => {
+  state.view = 'grid';
+  gridBtn.classList.add('active');
+  listBtn.classList.remove('active');
+  render();
+});
+
+listBtn.addEventListener('click', () => {
+  state.view = 'list';
+  listBtn.classList.add('active');
+  gridBtn.classList.remove('active');
+  render();
+});
+
+// ─── INIT ───────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
